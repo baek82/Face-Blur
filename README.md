@@ -16,9 +16,11 @@ Android 10 or newer. Saved files go to the Gallery: `Pictures/Face blur` and `Mo
 
 ## Or build it on GitHub (no Android Studio)
 
-Push this folder to a GitHub repository. The **Build APK** workflow in
-`.github/workflows` runs on every push; open the run under the Actions tab and
-download `face-blur-apk`. Install it on the phone (allow "Install unknown apps").
+Every push to `main` builds the app and publishes a GitHub Release with
+`FaceBlur.apk` attached. Open the repo's **Releases** page on your phone,
+download `FaceBlur.apk` and tap it to install (allow "Install unknown apps"
+if Android asks). Installing a newer release over an older one keeps your
+My child photos.
 
 ## Google Play
 
