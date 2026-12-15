@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Face blur</title>
+<meta name="claude:search" content="A simple face blur tool. Pick a photo or a short video and every face is found and blurred or pixelated automatically, right on the device, with nothing uploaded. Add photos of your own child once and their face stays visible while everyone else is covered; tap faces to keep or cover them, then save. Similar to privacy apps that hide other children's faces before sharing.">
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff8e7,#17162a);--ink:light-dark(#1b1a2e,#fff6dd);--sun:#ffc83d;--deep:#1b1a2e;--card:light-dark(#ffffff,#24223b);--line:light-dark(#ecdfbf,#3a3757);--soft:light-dark(#5f5a6e,#bcb6cf);--hot:#ff5d5d;--top:0px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Outfit,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button{font:inherit;cursor:pointer}
+button:focus-visible,label:focus-within{outline:3px solid var(--hot);outline-offset:3px}
+.hidden{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--sun);color:var(--deep);padding:calc(18px + var(--top)) 16px 18px}
+.top{max-width:720px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+h1{font-size:clamp(32px,8vw,44px);line-height:1.05;margin:0;font-weight:800;letter-spacing:-.02em}
+.kid{display:inline-flex;align-items:center;gap:8px;background:var(--deep);color:#fff6dd;border:0;border-radius:99px;min-height:44px;padding:0 16px;font-weight:700;font-size:15px}
+.kid i{font-style:normal;background:var(--sun);color:var(--deep);border-radius:99px;min-width:22px;height:22px;display:inline-grid;place-items:center;font-size:13px;padding:0 6px}
+.sub{max-width:720px;margin:6px auto 0;font-size:17px}
+.sub svg{vertical-align:-2px;margin-right:6px}
+</style>
+<header>
+  <div class="top">
+    <h1>Face blur</h1>
+    <button class="kid" id="kidBtn"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="8" r="4" fill="currentColor"/><path d="M2 21c0-4.4 3.6-7 8-7s8 2.6 8 7z" fill="currentColor"/><path d="M19 6v6M16 9h6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>My child <i id="kidCount">0</i></button>
+  </div>
+  <p class="sub"><svg width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M7 1 1 3.5V8c0 3.5 2.6 6.3 6 7 3.4-.7 6-3.5 6-7V3.5Z" fill="none" stroke="currentColor" stroke-width="2"/></svg>Every face gets covered. Your child stays visible. Nothing leaves your phone.</p>
+</header>
+
+<style>
+main{max-width:720px;margin:0 auto;padding:22px 16px 48px}
+.pick{display:block;background:var(--card);border:2px dashed var(--line);border-radius:28px;padding:26px 18px 28px;text-align:center}
+.pick svg.art{width:min(260px,70%);height:auto;display:block;margin:0 auto 14px}
+.pick h2{font-size:26px;line-height:1.1;margin:0 0 6px}
+.pick p{margin:0 0 20px;color:var(--soft)}
+.big{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:56px;padding:0 28px;border-radius:99px;background:var(--deep);color:#fff6dd;border:0;font-size:19px;font-weight:700;text-align:center}
+.big:disabled{opacity:.45}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .big{background:var(--sun);color:var(--deep)}}
+:root[data-theme=dark] .big{background:var(--sun);color:var(--deep)}
+input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
+.note{font-size:14px;color:var(--soft);margin-top:14px}
+.hint{margin-top:14px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px 16px;display:flex;gap:12px;align-items:center}
+.hint b{display:block}
+.hint span{color:var(--soft);font-size:15px}
+.hint button{margin-left:auto;flex:none}
+</style>
+<main>
+<section id="home">
+<label class="pick" id="pick">
+  <svg class="art" viewBox="0 0 260 150" aria-hidden="true">
+    <ellipse cx="130" cy="140" rx="110" ry="8" fill="#000" opacity=".08"/>
+    <circle cx="82" cy="70" r="54" fill="#ffc83d"/>
+    <circle cx="66" cy="62" r="6" fill="#1b1a2e"/><circle cx="98" cy="62" r="6" fill="#1b1a2e"/>
+    <path d="M62 86q20 18 40 0" fill="none" stroke="#1b1a2e" stroke-width="6" stroke-linecap="round"/>
+    <clipPath id="c"><circle cx="182" cy="70" r="54"/></clipPath>
+    <g clip-path="url(#c)">
+      <rect x="128" y="16" width="108" height="108" fill="#ffc83d"/>
+      <rect x="128" y="16" width="27" height="27" fill="#ffe08a"/><rect x="182" y="16" width="27" height="27" fill="#f2b120"/>
+      <rect x="155" y="43" width="27" height="27" fill="#fff0bf"/><rect x="209" y="43" width="27" height="27" fill="#ffd45e"/>
+      <rect x="128" y="70" width="27" height="27" fill="#f2b120"/><rect x="182" y="70" width="27" height="27" fill="#ffe08a"/>
+      <rect x="155" y="97" width="27" height="27" fill="#e9a514"/><rect x="209" y="97" width="27" height="27" fill="#fff0bf"/>
+    </g>
+  </svg>
+  <h2>Choose a photo or video</h2>
+  <p>Other faces are covered automatically. Your child stays visible.</p>
+  <span class="big"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4z M4 15l5-5 4 4 3-3 4 4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>Choose photo or video</span>
+  <input id="file" type="file" accept="image/*,video/*">
+  <div class="note">Videos up to 2 minutes.</div>
+</label>
+<div class="hint" id="hint">
+  <div><b>Set up My child</b><span>Add 2–3 photos so your child is never covered.</span></div>
+  <button class="kid" id="hintBtn">Set up</button>
+</div>
+</section>
+
+<style>
+.work{display:grid;gap:16px}
+.stage{position:relative;background:var(--deep);border-radius:24px;overflow:hidden;display:grid;place-items:center;min-height:220px}
+.stage canvas{display:block;max-width:100%;max-height:68vh;width:auto;height:auto;touch-action:manipulation}
+.busy{position:absolute;inset:auto 14px 14px;background:rgba(27,26,46,.9);color:#fff6dd;border-radius:16px;padding:12px 14px;font-weight:500}
+.bar{height:8px;background:rgba(255,255,255,.18);border-radius:9px;margin-top:8px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--sun);border-radius:9px;transition:width .2s}
+.info{margin:0;color:var(--soft);font-size:15px}
+.info b{color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.seg{display:inline-flex;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:4px}
+.seg button{border:0;background:none;color:var(--ink);min-height:44px;padding:0 18px;border-radius:99px;font-weight:700}
+.seg button[aria-pressed=true]{background:var(--sun);color:var(--deep)}
+.strength{display:flex;align-items:center;gap:10px;flex:1 1 180px;font-weight:500}
+.strength input{flex:1;accent-color:var(--hot);height:44px}
+.ghost{min-height:52px;padding:0 22px;border-radius:99px;border:2px solid var(--line);background:var(--card);color:var(--ink);font-weight:700;font-size:17px}
+.actions .big{flex:1 1 200px}
+.msg{margin:0;font-weight:500}
+.msg.err{color:var(--hot)}
+</style>
+<section class="work hidden" id="work" aria-live="polite">
+  <div class="stage">
+    <canvas id="view"></canvas>
+    <div class="busy hidden" id="busy"><span id="busyText">Loading face finder…</span><div class="bar"><i id="barFill"></i></div></div>
+  </div>
+  <p class="info" id="info"></p>
+  <div class="row">
+    <div class="seg" role="group" aria-label="Cover style">
+      <button id="stBlur" aria-pressed="true">Blur</button>
+      <button id="stMosaic" aria-pressed="false">Mosaic</button>
+    </div>
+    <label class="strength">Strength <input id="amt" type="range" min="1" max="5" value="4"></label>
+  </div>
+  <div class="row actions">
+    <button class="big" id="go" disabled>Save photo</button>
+    <button class="ghost" id="again">New</button>
+  </div>
+  <p class="msg" id="msg"></p>
+</section>
+
+<style>
+.child{display:grid;gap:16px}
+.child h2{font-size:30px;line-height:1.05;margin:0}
+.child>p{margin:0;color:var(--soft)}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:12px 16px;font-weight:700;min-height:60px}
+.sw input{appearance:none;width:52px;height:30px;border-radius:99px;background:var(--line);position:relative;flex:none;margin:0;cursor:pointer}
+.sw input::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:left .15s}
+.sw input:checked{background:var(--hot)}
+.sw input:checked::after{left:25px}
+.refs{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:12px}
+.ref{position:relative;aspect-ratio:1;border-radius:22px;overflow:hidden;background:var(--card);border:3px solid var(--sun)}
+.ref img{width:100%;height:100%;object-fit:cover;display:block}
+.ref button{position:absolute;top:4px;right:4px;width:32px;height:32px;border-radius:50%;border:0;background:rgba(27,26,46,.85);color:#fff;font-size:18px;line-height:1;display:grid;place-items:center}
+.empty{grid-column:1/-1;background:var(--card);border:2px dashed var(--line);border-radius:22px;padding:20px;text-align:center;color:var(--soft)}
+.chooser{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:16px}
+.chooser b{display:block;margin-bottom:10px}
+.faces{display:flex;flex-wrap:wrap;gap:10px}
+.faces button{width:84px;height:84px;padding:0;border-radius:18px;overflow:hidden;border:3px solid transparent;background:none}
+.faces button:hover,.faces button:focus-visible{border-color:var(--hot)}
+.faces img{width:100%;height:100%;object-fit:cover;display:block}
+.fine{font-size:14px;color:var(--soft);margin:0}
+</style>
+<section class="child hidden" id="child" aria-live="polite">
+  <h2>My child</h2>
+  <p>Add 2–3 clear photos of your child's face, looking at the camera. Their face stays visible; everyone else gets covered.</p>
+  <label class="sw">Keep my child visible <input type="checkbox" id="kidOn" checked></label>
+  <div class="refs" id="refs"></div>
+  <div class="chooser hidden" id="chooser"><b>Which one is your child?</b><div class="faces" id="faces"></div></div>
+  <div class="row">
+    <label class="big" style="flex:1 1 220px"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>Add photo<input id="kidFile" type="file" accept="image/*"></label>
+    <button class="ghost" id="kidDone">Done</button>
+  </div>
+  <p class="msg" id="kidMsg"></p>
+  <p class="fine">Only a small face picture and a face signature are kept, and only on this device. Recognition works best with a few different photos; check results before sharing, and tap any face to change it.</p>
+</section>
+</main>
+
+<script src="face-api.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const view = $('view'), vctx = view.getContext('2d');
+const A = window.AndroidBridge || null;
+const S = {kind:null, img:null, boxes:[], keep:new Set(), style:'blur', amt:4, video:null, samples:[], step:0.125, W:0, H:0, result:null, ext:'', busy:false};
+const MATCH = 0.5;
+let modelP = null, recogP = null, dl = null;
+try { if (A && A.insetTop) document.documentElement.style.setProperty('--top', A.insetTop() + 'px'); } catch (e) {}
+try { window.claude && claude.use('downloads').then(d => { dl = d; }).catch(() => {}); } catch (e) {}
+
+// ---------- child store (this device only) ----------
+const KEY = 'faceblur.child.v1';
+let kid = {on: true, refs: []};
+try { const v = JSON.parse(localStorage.getItem(KEY)); if (v && Array.isArray(v.refs)) kid = v; } catch (e) {}
+function storeKid() { try { localStorage.setItem(KEY, JSON.stringify(kid)); } catch (e) {} kidUI(); }
+const kidActive = () => kid.on && kid.refs.length > 0;
+
+// ---------- models ----------
+function patchFetch() {
+  if (window.__fbPatched) return; window.__fbPatched = true;
+  // weights ship as base64 text; hand them to the loader as raw bytes
+  const realFetch = window.fetch.bind(window);
+  window.fetch = async (u, o) => {
+    const s = String(u && u.url || u);
+    if (/\.bin(\?|$)/.test(s)) {
+      const txt = await (await realFetch(s.replace(/\.bin(\?|$)/, '.b64.txt$1'))).text();
+      const bin = atob(txt.trim()), b = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i);
+      return new Response(b, {headers: {'Content-Type': 'application/octet-stream'}});
+    }
+    return realFetch(u, o);
+  };
+}
+function loadModel() {
+  if (!modelP) modelP = (async () => {
+    patchFetch();
+    try { await faceapi.tf.setBackend('webgl'); } catch (e) {}
+    await faceapi.tf.ready();
+    await faceapi.nets.ssdMobilenetv1.loadFromUri('./models');
+  })().catch(e => { modelP = null; throw e; });
+  return modelP;
+}
+function loadRecog() {
+  if (!recogP) recogP = (async () => {
+    await loadModel();
+    await faceapi.nets.faceLandmark68Net.loadFromUri('./models');
+    await faceapi.nets.faceRecognitionNet.loadFromUri('./models');
+  })().catch(e => { recogP = null; throw e; });
+  return recogP;
+}
+const opts = () => new faceapi.SsdMobilenetv1Options({minConfidence: 0.3, maxResults: 60});
+
+function busy(text, p) {
+  $('busy').classList.toggle('hidden', text == null);
+  if (text != null) { $('busyText').textContent = text; $('barFill').style.width = Math.round((p || 0) * 100) + '%'; }
+}
+function say(t, err) { $('msg').textContent = t || ''; $('msg').classList.toggle('err', !!err); }
+function info(strong, rest) { const e = $('info'); e.textContent = ''; const b = document.createElement('b'); b.textContent = strong; e.append(b, rest ? ' ' + rest : ''); }
+
+// ---------- detection ----------
+function iou(a, b) {
+  const x1 = Math.max(a.x, b.x), y1 = Math.max(a.y, b.y), x2 = Math.min(a.x + a.w, b.x + b.w), y2 = Math.min(a.y + a.h, b.y + b.h);
+  const i = Math.max(0, x2 - x1) * Math.max(0, y2 - y1);
+  return i / (a.w * a.h + b.w * b.h - i || 1);
+}
+function merge(list) {
+  list.sort((a, b) => b.s - a.s);
+  const out = [];
+  for (const b of list) if (!out.some(o => iou(o, b) > 0.3 || (b.x >= o.x && b.y >= o.y && b.x + b.w <= o.x + o.w && b.y + b.h <= o.y + o.h))) out.push(b);
+  return out;
+}
+async function detectOn(src, ox, oy, sc) {
+  const r = await faceapi.detectAllFaces(src, opts());
+  return r.map(d => ({x: ox + d.box.x * sc, y: oy + d.box.y * sc, w: d.box.width * sc, h: d.box.height * sc, s: d.score}));
+}
+// Whole frame, plus overlapping tiles on large photos so small faces in group shots are caught
+async function detectPhoto(cv) {
+  const W = cv.width, H = cv.height;
+  let all = await detectOn(cv, 0, 0, 1);
+  if (Math.max(W, H) > 1100) {
+    const n = Math.max(W, H) > 2600 ? 3 : 2, tw = W / n * 1.35, th = H / n * 1.35;
+    const t = document.createElement('canvas'), tc = t.getContext('2d');
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+      const x = Math.min(W - tw, Math.max(0, i * W / n - tw * 0.13)), y = Math.min(H - th, Math.max(0, j * H / n - th * 0.13));
+      const sc = Math.min(1, 900 / Math.max(tw, th));
+      t.width = Math.round(tw * sc); t.height = Math.round(th * sc);
+      tc.drawImage(cv, x, y, tw, th, 0, 0, t.width, t.height);
+      all = all.concat(await detectOn(t, x, y, 1 / sc));
+    }
+  }
+  return merge(all);
+}
+
+// ---------- recognition ----------
+const fc = document.createElement('canvas'), fctx = fc.getContext('2d');
+function cropFace(src, b, size, pad) {
+  const side = Math.max(b.w, b.h) * (1 + pad), cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+  const c = document.createElement('canvas'); c.width = c.height = size;
+  const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, size, size);
+  g.drawImage(src, cx - side / 2, cy - side / 2, side, side, 0, 0, size, size);
+  return c;
+}
+async function signature(src, b) {
+  if (b.w < 24 || b.h < 24) return null;
+  const face = cropFace(src, b, 150, 0.1);
+  const lm = await faceapi.nets.faceLandmark68Net.detectLandmarks(face);
+  const al = lm.align();
+  const [aligned] = await faceapi.extractFaces(face, [al]);
+  const d = await faceapi.computeFaceDescriptor(aligned);
+  return Array.from(d);
+}
+function isKid(d) {
+  if (!d) return false;
+  let best = 9;
+  for (const r of kid.refs) best = Math.min(best, faceapi.euclideanDistance(d, r.d));
+  return best < MATCH;
+}
+
+// ---------- covering ----------
+const tmp = document.createElement('canvas'), tctx = tmp.getContext('2d');
+function region(b, W, H) {
+  const px = b.w * 0.22, top = b.h * 0.32, bot = b.h * 0.14;
+  const x = Math.max(0, b.x - px), y = Math.max(0, b.y - top);
+  return {x, y, w: Math.min(W, b.x + b.w + px) - x, h: Math.min(H, b.y + b.h + bot) - y};
+}
+function cover(ctx, b, W, H) {
+  const r = region(b, W, H);
+  if (r.w < 2 || r.h < 2) return;
+  const lvl = S.amt;
+  if (S.style === 'mosaic') {
+    const cells = [12, 9, 7, 5, 4][lvl - 1];
+    const cw = Math.max(2, cells), ch = Math.max(2, Math.round(cells * r.h / r.w));
+    tmp.width = cw; tmp.height = ch;
+    tctx.imageSmoothingEnabled = true;
+    tctx.drawImage(ctx.canvas, r.x, r.y, r.w, r.h, 0, 0, cw, ch);
+    ctx.save(); ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(tmp, 0, 0, cw, ch, r.x, r.y, r.w, r.h);
+    ctx.restore();
+  } else {
+    const div = [6, 9, 13, 18, 26][lvl - 1];
+    const cw = Math.max(2, Math.round(r.w / div)), ch = Math.max(2, Math.round(r.h / div));
+    tmp.width = cw; tmp.height = ch;
+    tctx.imageSmoothingEnabled = true; tctx.imageSmoothingQuality = 'high';
+    tctx.drawImage(ctx.canvas, r.x, r.y, r.w, r.h, 0, 0, cw, ch);
+    ctx.save();
+    ctx.beginPath(); ctx.ellipse(r.x + r.w / 2, r.y + r.h / 2, r.w / 2, r.h / 2, 0, 0, Math.PI * 2); ctx.clip();
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(tmp, 0, 0, cw, ch, r.x - 2, r.y - 2, r.w + 4, r.h + 4);
+    tctx.drawImage(ctx.canvas, r.x, r.y, r.w, r.h, 0, 0, cw, ch);
+    ctx.drawImage(tmp, 0, 0, cw, ch, r.x, r.y, r.w, r.h);
+    ctx.restore();
+  }
+}
+function paint(ctx, src, boxes, keep, marks) {
+  const W = ctx.canvas.width, H = ctx.canvas.height;
+  ctx.drawImage(src, 0, 0, W, H);
+  boxes.forEach((b, i) => { if (!keep(b, i)) cover(ctx, b, W, H); });
+  if (marks) boxes.forEach((b, i) => {
+    if (!keep(b, i)) return;
+    const r = region(b, W, H), lw = Math.max(3, W / 250);
+    ctx.save(); ctx.lineWidth = lw; ctx.strokeStyle = '#ffc83d'; ctx.setLineDash([lw * 3, lw * 2]);
+    ctx.beginPath(); ctx.ellipse(r.x + r.w / 2, r.y + r.h / 2, r.w / 2, r.h / 2, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+  });
+}
+const photoKeep = (b, i) => S.keep.has(i);
+const videoKeep = b => b.kid;
+
+// ---------- screens ----------
+function show(id) { ['home', 'work', 'child'].forEach(s => $(s).classList.toggle('hidden', s !== id)); window.scrollTo(0, 0); }
+function reset() {
+  if (S.video) { S.video.pause(); URL.revokeObjectURL(S.video.src); S.video = null; }
+  Object.assign(S, {kind: null, img: null, boxes: [], keep: new Set(), samples: [], result: null, busy: false});
+  $('file').value = ''; say('');
+  show('home');
+}
+
+async function onFile(f) {
+  if (!f) return;
+  show('work');
+  $('go').disabled = true; $('info').textContent = ''; say('');
+  busy('Loading face finder…', 0.1);
+  try {
+    if (f.type.startsWith('video/')) await openVideo(f); else await openPhoto(f);
+  } catch (e) {
+    busy(null); S.busy = false; say(e && e.message ? e.message : 'That file could not be opened. Try another one.', true);
+  }
+}
+
+function loadImage(f) {
+  return new Promise((ok, no) => {
+    const url = URL.createObjectURL(f), img = new Image();
+    img.onload = () => {
+      const sc = Math.min(1, 4000 / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.naturalWidth * sc); c.height = Math.round(img.naturalHeight * sc);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url); ok(c);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); no(new Error('That photo could not be opened. Try a JPEG or PNG.')); };
+    img.src = url;
+  });
+}
+
+// ---------- photo ----------
+async function openPhoto(f) {
+  S.kind = 'photo';
+  const base = await loadImage(f);
+  S.img = base; view.width = base.width; view.height = base.height;
+  vctx.drawImage(base, 0, 0);
+  await loadModel();
+  busy('Finding faces…', 0.5);
+  S.boxes = await detectPhoto(base);
+  await matchPhoto();
+  busy(null);
+  drawPhoto(); photoInfo();
+  $('go').textContent = 'Save photo'; $('go').disabled = false;
+}
+async function matchPhoto() {
+  S.keep = new Set();
+  if (!kidActive() || !S.boxes.length) return;
+  busy('Looking for your child…', 0.8);
+  await loadRecog();
+  for (let i = 0; i < S.boxes.length; i++) {
+    const b = S.boxes[i];
+    if (b.d === undefined) b.d = await signature(S.img, b);
+    if (isKid(b.d)) S.keep.add(i);
+  }
+}
+function photoInfo() {
+  const n = S.boxes.length, kept = S.keep.size, cov = n - kept;
+  if (!n) return info('No faces found', 'in this photo.');
+  const head = `${cov} face${cov === 1 ? '' : 's'} covered.`;
+  let rest = kept ? `${kept} kept visible (yellow ring). ` : '';
+  rest += 'Tap a face to keep it or cover it.';
+  if (!kid.refs.length) rest += ' Set up My child to keep your child visible automatically.';
+  info(head, rest);
+}
+function drawPhoto() { if (S.kind === 'photo') paint(vctx, S.img, S.boxes, photoKeep, true); }
+
+view.addEventListener('click', e => {
+  if (S.kind !== 'photo' || !S.boxes.length) return;
+  const r = view.getBoundingClientRect();
+  const x = (e.clientX - r.left) * view.width / r.width, y = (e.clientY - r.top) * view.height / r.height;
+  let hit = -1, best = 1e18;
+  S.boxes.forEach((b, i) => {
+    const q = region(b, view.width, view.height);
+    if (x >= q.x && x <= q.x + q.w && y >= q.y && y <= q.y + q.h) { const a = q.w * q.h; if (a < best) { best = a; hit = i; } }
+  });
+  if (hit < 0) return;
+  S.keep.has(hit) ? S.keep.delete(hit) : S.keep.add(hit);
+  drawPhoto(); photoInfo();
+});
+
+// ---------- video ----------
+function seek(v, t) {
+  return new Promise(ok => {
+    const done = () => { v.removeEventListener('seeked', done); ok(); };
+    v.addEventListener('seeked', done); v.currentTime = t;
+    setTimeout(done, 3000);
+  });
+}
+async function openVideo(f) {
+  S.kind = 'video';
+  const v = document.createElement('video');
+  v.playsInline = true; v.muted = true; v.preload = 'auto';
+  v.src = URL.createObjectURL(f); S.video = v;
+  await new Promise((ok, no) => { v.onloadeddata = ok; v.onerror = () => no(new Error('That video could not be opened on this device.')); });
+  if (v.duration > 121) throw new Error('That video is longer than 2 minutes. Trim it first, then try again.');
+  const sc = Math.min(1, 1280 / Math.max(v.videoWidth, v.videoHeight));
+  S.W = Math.round(v.videoWidth * sc / 2) * 2; S.H = Math.round(v.videoHeight * sc / 2) * 2;
+  view.width = S.W; view.height = S.H;
+  await loadModel();
+  const useKid = kidActive();
+  if (useKid) await loadRecog();
+  const dsc = Math.min(1, 720 / Math.max(S.W, S.H));
+  const d = document.createElement('canvas'); d.width = Math.round(S.W * dsc); d.height = Math.round(S.H * dsc);
+  const dc = d.getContext('2d');
+  const full = document.createElement('canvas'); full.width = S.W; full.height = S.H;
+  const fc2 = full.getContext('2d');
+  S.samples = []; S.busy = true;
+  const dur = v.duration, n = Math.ceil(dur / S.step) + 1;
+  for (let i = 0; i < n && S.video === v; i++) {
+    const t = Math.min(dur - 0.02, i * S.step);
+    await seek(v, t);
+    dc.drawImage(v, 0, 0, d.width, d.height);
+    const boxes = merge(await detectOn(d, 0, 0, 1 / dsc));
+    // recognise on every other sample; the smoothing below fills the gaps
+    if (useKid && i % 2 === 0 && boxes.length) {
+      fc2.drawImage(v, 0, 0, S.W, S.H);
+      for (const b of boxes) b.m = isKid(await signature(full, b));
+    }
+    S.samples.push(boxes);
+    vctx.drawImage(v, 0, 0, S.W, S.H);
+    boxes.forEach(b => { if (!b.m) cover(vctx, b, S.W, S.H); });
+    busy(`${useKid ? 'Finding faces and your child' : 'Finding faces'}… ${Math.round((i + 1) / n * 100)}%`, (i + 1) / n);
+  }
+  if (S.video !== v) return;
+  smoothKid();
+  S.busy = false; busy(null);
+  await seek(v, 0);
+  paint(vctx, v, boxesAt(0), videoKeep, false);
+  const most = Math.max(0, ...S.samples.map(s => s.length));
+  const kidSeen = S.samples.some(s => s.some(b => b.kid));
+  if (!most) info('No faces found', 'in this video.');
+  else info('Faces found.', (kidSeen ? 'Your child will stay visible. ' : useKid ? 'Your child wasn’t recognised, so every face will be covered. ' : '') + 'Tap “Make video” to build the covered version. It plays through once while it’s made.');
+  $('go').textContent = 'Make video'; $('go').disabled = false;
+}
+// A face counts as your child only when most recognised looks at that spot nearby in time agree
+function smoothKid() {
+  const sm = S.samples;
+  sm.forEach((boxes, i) => boxes.forEach(b => {
+    let yes = 0, seen = 0;
+    for (let k = Math.max(0, i - 3); k <= Math.min(sm.length - 1, i + 3); k++)
+      for (const o of sm[k]) if (o.m !== undefined && iou(o, b) > 0.25) { seen++; if (o.m) yes++; }
+    b.kid = seen > 0 && yes >= Math.max(1, Math.ceil(seen * 0.5)) && (yes >= 2 || seen === 1);
+  }));
+}
+function boxesAt(t) {
+  const i = Math.round(t / S.step), out = [];
+  const here = S.samples[i] || [];
+  for (let k = i - 1; k <= i + 1; k++) (S.samples[k] || []).forEach(b => {
+    // a neighbour's covered box that sits on the child's face now is dropped
+    if (!b.kid && k !== i && here.some(h => h.kid && iou(h, b) > 0.45)) return;
+    out.push(b);
+  });
+  return out;
+}
+
+async function makeVideo() {
+  const v = S.video;
+  const types = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+  const mime = types.find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t));
+  if (!mime || !view.captureStream) throw new Error('This device can’t make videos here.');
+  S.ext = mime.startsWith('video/mp4') ? 'mp4' : 'webm';
+  const stream = view.captureStream(30);
+  try {
+    const ac = S.ac || (S.ac = new (window.AudioContext || window.webkitAudioContext)());
+    await ac.resume();
+    if (S.audioEl !== v) { S.audioSrc = ac.createMediaElementSource(v); S.audioEl = v; S.dest = ac.createMediaStreamDestination(); S.audioSrc.connect(S.dest); }
+    S.dest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
+    v.muted = false;
+  } catch (e) { v.muted = true; }
+  const rec = new MediaRecorder(stream, {mimeType: mime, videoBitsPerSecond: 5e6});
+  const chunks = [];
+  rec.ondataavailable = e => e.data.size && chunks.push(e.data);
+  const stopped = new Promise(ok => rec.onstop = ok);
+  S.busy = true;
+  await seek(v, 0);
+  let alive = true;
+  const frame = () => {
+    if (!alive) return;
+    paint(vctx, v, boxesAt(v.currentTime), videoKeep, false);
+    busy(`Making video… ${Math.round(v.currentTime / v.duration * 100)}%`, v.currentTime / v.duration);
+    v.requestVideoFrameCallback ? v.requestVideoFrameCallback(frame) : requestAnimationFrame(frame);
+  };
+  rec.start(500);
+  await v.play();
+  frame();
+  await new Promise(ok => v.onended = ok);
+  alive = false; rec.stop(); await stopped;
+  stream.getTracks().forEach(t => t.stop());
+  S.busy = false; busy(null);
+  return new Blob(chunks, {type: mime.split(';')[0]});
+}
+
+// ---------- saving ----------
+async function saveAndroid(blob, name) {
+  const mime = blob.type || 'application/octet-stream';
+  if (!A.begin(name, mime)) throw new Error('open');
+  const buf = new Uint8Array(await blob.arrayBuffer()), CH = 3 * 256 * 1024;
+  for (let i = 0; i < buf.length; i += CH) {
+    let s = '';
+    const part = buf.subarray(i, i + CH);
+    for (let j = 0; j < part.length; j += 0x8000) s += String.fromCharCode.apply(null, part.subarray(j, j + 0x8000));
+    if (!A.append(btoa(s))) throw new Error('write');
+    busy('Saving…', Math.min(1, (i + CH) / buf.length));
+  }
+  if (!A.finish()) throw new Error('finish');
+  busy(null);
+}
+async function save(blob, name) {
+  if (A) {
+    try { await saveAndroid(blob, name); say(S.kind === 'video' ? 'Saved to your Gallery (Movies › Face blur).' : 'Saved to your Gallery (Pictures › Face blur).'); }
+    catch (e) { busy(null); say('Could not save. Check that the phone has free space and try again.', true); }
+    return;
+  }
+  if (!dl) { say('Saving isn’t available in this view. Open the page in the Claude app or on claude.ai to save.', true); return; }
+  try { await dl.save({filename: name, data: blob}); say('Saved.'); }
+  catch (e) { say(e && e.code === 'declined' ? 'Save cancelled.' : 'Could not save the file' + (e && e.code === 'host_unavailable' ? ' here. Try in a browser.' : '. Try again.'), e && e.code !== 'declined'); }
+}
+
+$('go').addEventListener('click', async () => {
+  if (S.busy) return;
+  say('');
+  const d = new Date(), stamp = d.toLocaleDateString('en-CA').replace(/-/g, '') + '-' + String(d.getHours()).padStart(2, '0') + String(d.getMinutes()).padStart(2, '0') + String(d.getSeconds()).padStart(2, '0');
+  if (S.kind === 'photo') {
+    const out = document.createElement('canvas'); out.width = S.img.width; out.height = S.img.height;
+    paint(out.getContext('2d'), S.img, S.boxes, photoKeep, false);
+    const blob = await new Promise(ok => out.toBlob(ok, 'image/jpeg', 0.92));
+    return save(blob, `faceblur-${stamp}.jpg`);
+  }
+  if (S.kind === 'video') {
+    if (S.result) return save(S.result, `faceblur-${stamp}.${S.ext}`);
+    $('go').disabled = true;
+    try {
+      S.result = await makeVideo();
+      $('go').textContent = 'Save video'; info('Video ready.', 'Tap “Save video”.');
+    } catch (e) { busy(null); S.busy = false; say(e.message || 'Could not make the video.', true); }
+    $('go').disabled = false;
+  }
+});
+
+function setStyle(s) {
+  S.style = s; S.result = null;
+  $('stBlur').setAttribute('aria-pressed', s === 'blur'); $('stMosaic').setAttribute('aria-pressed', s === 'mosaic');
+  refresh();
+}
+function refresh() {
+  if (S.kind === 'photo') drawPhoto();
+  else if (S.kind === 'video' && !S.busy && S.video && S.samples.length) {
+    paint(vctx, S.video, boxesAt(S.video.currentTime), videoKeep, false);
+    $('go').textContent = 'Make video';
+  }
+}
+$('stBlur').addEventListener('click', () => setStyle('blur'));
+$('stMosaic').addEventListener('click', () => setStyle('mosaic'));
+$('amt').addEventListener('input', e => { S.amt = +e.target.value; S.result = null; refresh(); });
+$('file').addEventListener('change', e => onFile(e.target.files[0]));
+$('again').addEventListener('click', reset);
+
+// ---------- My child screen ----------
+let backTo = 'home';
+function kidUI() {
+  $('kidCount').textContent = kid.refs.length;
+  $('hint').classList.toggle('hidden', kid.refs.length > 0);
+  $('kidOn').checked = kid.on;
+  const box = $('refs'); box.textContent = '';
+  if (!kid.refs.length) {
+    const e = document.createElement('div'); e.className = 'empty'; e.textContent = 'No photos yet. Add one below.'; box.append(e);
+  }
+  kid.refs.forEach((r, i) => {
+    const d = document.createElement('div'); d.className = 'ref';
+    const img = document.createElement('img'); img.src = r.t; img.alt = 'Your child, photo ' + (i + 1);
+    const x = document.createElement('button'); x.textContent = '×'; x.setAttribute('aria-label', 'Remove photo ' + (i + 1));
+    x.addEventListener('click', () => { kid.refs.splice(i, 1); storeKid(); });
+    d.append(img, x); box.append(d);
+  });
+}
+function kidSay(t, err) { $('kidMsg').textContent = t || ''; $('kidMsg').classList.toggle('err', !!err); }
+function openKid() { backTo = $('work').classList.contains('hidden') ? 'home' : 'work'; kidSay(''); $('chooser').classList.add('hidden'); show('child'); }
+async function closeKid() {
+  show(backTo);
+  if (backTo === 'work' && S.kind === 'photo' && S.img && !S.busy) {
+    S.busy = true;
+    try { await matchPhoto(); } catch (e) {}
+    S.busy = false; busy(null); drawPhoto(); photoInfo();
+  } else if (backTo === 'work' && S.kind === 'video') {
+    say('Changes to My child apply the next time you open a video.');
+  }
+}
+async function addRef(src, b) {
+  const d = await signature(src, b);
+  if (!d) { kidSay('That face is too small or unclear. Try a closer photo.', true); return; }
+  const t = cropFace(src, b, 120, 0.35).toDataURL('image/jpeg', 0.8);
+  kid.refs.push({t, d}); kid.on = true; storeKid();
+  $('chooser').classList.add('hidden');
+  kidSay(kid.refs.length < 3 ? 'Added. One or two more photos will make it more reliable.' : 'Added.');
+}
+$('kidFile').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  $('chooser').classList.add('hidden');
+  kidSay('Getting ready…');
+  try {
+    const c = await loadImage(f);
+    await loadRecog();
+    kidSay('Finding faces…');
+    const boxes = (await detectPhoto(c)).filter(b => b.w >= 24);
+    if (!boxes.length) return kidSay('No face found in that photo. Try one where your child faces the camera.', true);
+    if (boxes.length === 1) { kidSay('Learning your child’s face…'); return addRef(c, boxes[0]); }
+    kidSay('');
+    boxes.sort((a, b) => a.x - b.x);
+    const wrap = $('faces'); wrap.textContent = '';
+    boxes.forEach((b, i) => {
+      const btn = document.createElement('button'); btn.setAttribute('aria-label', 'Face ' + (i + 1));
+      const img = document.createElement('img'); img.src = cropFace(c, b, 120, 0.35).toDataURL('image/jpeg', 0.8); img.alt = '';
+      btn.append(img);
+      btn.addEventListener('click', () => { kidSay('Learning your child’s face…'); addRef(c, b).catch(() => kidSay('Something went wrong. Try another photo.', true)); });
+      wrap.append(btn);
+    });
+    $('chooser').classList.remove('hidden');
+  } catch (err) { kidSay(err && err.message ? err.message : 'Something went wrong. Try another photo.', true); }
+});
+$('kidOn').addEventListener('change', e => { kid.on = e.target.checked; storeKid(); });
+$('kidBtn').addEventListener('click', openKid);
+$('hintBtn').addEventListener('click', openKid);
+$('kidDone').addEventListener('click', closeKid);
+kidUI();
+
+// Android back button: step back inside the app before leaving it
+window.fbBack = () => {
+  if (!$('child').classList.contains('hidden')) { closeKid(); return true; }
+  if (!$('work').classList.contains('hidden') && !S.busy) { reset(); return true; }
+  return false;
+};
+window.fbInset = px => document.documentElement.style.setProperty('--top', px + 'px');
+
+// warm the model up while the person is choosing a file
+setTimeout(() => { if (window.faceapi) { loadModel().then(() => kidActive() && loadRecog()).catch(() => {}); } }, 300);
+}
+</script>
+</body>
+</html>
